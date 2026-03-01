@@ -7,6 +7,15 @@ import cv2, numpy as np, base64
 router = APIRouter(prefix="/yolo", tags=["YOLO"])
 model = YOLO(r"/Users/hungcucu/Documents/vsl_web_new/backend/yolo/model/fullalphabet_yolo_v11s.pt")
 
+# ==========================================
+# INTERACTIVE PRACTICE SESSIONS
+# Flow:
+# - Receives a consecutive frame from the user's webcam formatted as base64 string.
+# - Decodes the base64 format into raw image bytes, decoding into an OpenCV image.
+# - The pre-loaded YOLOv11s model evaluates the matrix for recognizable gestures.
+# - Calculates bounding boxes, assigns a class name (e.g., 'A', 'B'), and a confidence score.
+# - Returns an array of detections strictly for client-side rendering (boxes + congrats trigger).
+# ==========================================
 @router.post("/predict")
 async def predict(request: Request):
     data = await request.json()

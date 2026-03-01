@@ -29,6 +29,14 @@ def get_db():
     finally:
         db.close()
 
+# ==========================================
+# 1. USER REGISTRATION
+# Flow:
+# - Receives UserCreate payload containing username, email, and password.
+# - Queries the database to prevent duplicate usernames.
+# - Reversibly hashes the given password via hash_password().
+# - Instantiates and saves the new User in the PostgreSQL database.
+# ==========================================
 @router.post("/register", response_model=UserResponse)
 def register(user: UserCreate, db: Session = Depends(get_db)):
     try:
@@ -50,6 +58,15 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
+# ==========================================
+# 2. USER LOGIN
+# Flow:
+# - Validates user identity using email. 
+# - First retrieves the User object from the DB query.
+# - Uses verify_password() to validate the hashed credential (handles fallback to plain-text for legacy accounts).
+# - Synthesizes a JWT access token encoding the email and ID for secure frontend transition.
+# - Logs a "login" event asynchronously into ActivityLog to measure platform usage.
+# ==========================================
 @router.post("/login")
 def login(user: UserLogin, db: Session = Depends(get_db)):
     try:
@@ -104,6 +121,15 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
+# ==========================================
+# 3. ADMIN AUTHENTICATION
+# Flow:
+# - Validates an admin against their distinct username and password combination.
+# - After identical password hash verification, explicitly checks the `is_admin` boolean flag on the DB record.
+# - Without `is_admin = True`, access is denied (403 Forbidden). 
+# - Returns a JWT token valid exclusively for admin domains.
+# - Logs the admin login into the ActivityLog table.
+# ==========================================
 @router.post("/admin/login")
 def admin_login(payload: dict, db: Session = Depends(get_db)):
     """Authenticate an admin account. Checks users table for is_admin=True.
@@ -165,6 +191,13 @@ def admin_login(payload: dict, db: Session = Depends(get_db)):
 
 
 # Lesson logging
+# ==========================================
+# 4. SYSTEM LOGGING & MONITORING 
+# Flow:
+# - Generic route accepting system trace occurrences (event types like 'view_lesson', 'complete_lesson').
+# - Logs the transaction directly into ActivityLog.
+# - If the event is strictly "complete_lesson", writes a LessonCompletion threshold explicitly.
+# ==========================================
 @router.post("/log")
 def log_event(event: dict, db: Session = Depends(get_db)):
     # expected event: { "user_id": 1, "event_type": "view_lesson", "detail": "...", "lesson_id": 2 }

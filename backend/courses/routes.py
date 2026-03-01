@@ -73,6 +73,13 @@ def get_current_admin(credentials: Optional[HTTPAuthorizationCredentials] = Depe
     raise HTTPException(status_code=403, detail="Admin privileges required")
 
 
+# ==========================================
+# COURSE DIRECTORY & DISCOVERY
+# Flow:
+# - Connects to the database using the injected Session object.
+# - Fetches and returns all Course entries from the courses table.
+# - Exposed to unauthenticated users so they can browse the curriculum.
+# ==========================================
 # Get all courses with their lessons
 @router.get("", response_model=List[CourseResponse])
 def get_all_courses(db: Session = Depends(get_db)):
@@ -170,6 +177,15 @@ def get_course_lessons(course_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
+# ==========================================
+# MEDIA LIBRARY MANAGEMENT
+# Flow:
+# - Accepts an UploadFile (image or video representation of a sign).
+# - Validates JWT via `get_current_admin` to prevent unauthorized asset uploads.
+# - Generates a secure, timestamped filename relying on Vietnam timezone.
+# - Asynchronously writes the media payload into the local MEDIA_UPLOAD_DIR directory.
+# - Returns a relative static URL string for database association.
+# ==========================================
 # Upload media file
 @router.post("/media/upload")
 async def upload_media_file(

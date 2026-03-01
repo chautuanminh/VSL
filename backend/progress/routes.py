@@ -21,6 +21,15 @@ def get_db():
         db.close()
 
 
+# ==========================================
+# PROGRESS DASHBOARD PREPARATION
+# Flow:
+# - Serves overarching progress dashboard.
+# - Validates JWT or user identifier directly.
+# - Loops through completely available courses.
+# - Embeds nested lesson milestones alongside overall enrollment.
+# - Calculates percentages completed by counting lessons with 'completed == True'.
+# ==========================================
 # Get user's overall progress
 @router.get("/user/{user_id}")
 def get_user_progress(user_id: int, db: Session = Depends(get_db)):
@@ -92,6 +101,15 @@ def get_user_progress(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
+# ==========================================
+# MARK LESSON AS COMPLETE
+# Flow:
+# - Invoked exclusively by the client frontend once YOLO reports a target match > threshold.
+# - Receives standard payload: user, course, lesson, accuracy scalar.
+# - Looks up records spanning `Lesson` and `UserLessonProgress`.
+# - Marks lesson as purely achieved, incrementing attempts conditionally.
+# - Also acts recursively; updates Course progress % and verifies if course ranks 'completed'.
+# ==========================================
 # Mark lesson as complete
 @router.post("/lesson/complete")
 def mark_lesson_complete(
